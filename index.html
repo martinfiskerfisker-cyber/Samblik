@@ -172,6 +172,35 @@ body:has(#changes:not(.hidden)) #globalFilters{display:none!important}
  .tech-count-card{right:12px;top:12px;width:82px;height:82px}
 }
 
+
+/* Active menu item: full-width rectangular background */
+.sidebar nav.nav{
+ display:block!important;
+ width:100%!important;
+ min-width:0!important;
+}
+.sidebar nav.nav a,
+.sidebar nav.nav a.active{
+ display:flex!important;
+ width:100%!important;
+ min-width:100%!important;
+ max-width:100%!important;
+ box-sizing:border-box!important;
+ align-items:center!important;
+ justify-content:flex-start!important;
+ min-height:38px!important;
+ padding:9px 10px!important;
+ margin:3px 0!important;
+ border-radius:4px!important;
+}
+.sidebar nav.nav a.active{
+ background:#36566f!important;
+ background-color:#36566f!important;
+ color:#fff!important;
+ box-shadow:none!important;
+}
+.sidebar nav.nav a.active span,
+.sidebar nav.nav a.active .nav-label{color:#fff!important}
 </style></head>
 <body><section class="login-screen" id="loginScreen" aria-label="Log ind på Samblik">
 <form class="login-card" id="loginForm" autocomplete="on">
@@ -614,51 +643,3 @@ renderTech();renderProjects();renderSettings();renderChanges();renderDuty();
 
 
 </script></body></html>
-
-
-
-/* Active navigation: highlight spans the complete text row */
-.sidebar .nav a.active,
-.sidebar .nav a.active:link,
-.sidebar .nav a.active:visited{
- display:flex!important;
- align-items:center!important;
- justify-content:flex-start!important;
- box-sizing:border-box!important;
- width:100%!important;
- min-width:100%!important;
- max-width:100%!important;
- min-height:40px!important;
- padding:9px 12px!important;
- margin:3px 0!important;
- background:#36566f!important;
- background-color:#36566f!important;
- color:#fff!important;
- border:0!important;
- border-radius:4px!important;
- box-shadow:none!important;
- text-decoration:none!important;
-}
-.sidebar .nav a.active span,
-.sidebar .nav a.active .nav-label{color:#fff!important}
-
-.sidebar .nav a.active,
-.sidebar .nav a.active:link,
-.sidebar .nav a.active:visited{
- display:flex!important;
- align-items:center!important;
- box-sizing:border-box!important;
- width:100%!important;
- max-width:100%!important;
- min-height:36px!important;
- padding:8px 10px!important;
- margin:3px 0!important;
- background:#2b455b!important;
- background-color:#2b455b!important;
- color:#fff!important;
- border:0!important;
- border-radius:4px!important;
- box-shadow:none!important;
- text-decoration:none!important;
-}
-.sidebar .nav a.active .nav-label{color:#fff!important}
