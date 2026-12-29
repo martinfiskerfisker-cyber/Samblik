@@ -363,7 +363,7 @@ function showTechWeekPopup(tid,w){
 }
 function closeTechWeekPopup(){$("techWeekModal").classList.add("hidden")}
 window.showTechWeekPopup=showTechWeekPopup;window.closeTechWeekPopup=closeTechWeekPopup;
-function quickChange(i,w){addChange(techs[i][0],"Foreslået tilføjet til plan",`Uge ${weekNo(plus(range().base,w*7))}`,"Manuel vurdering kræves");alert("Forslaget er føjet til ændringsoversigten. Det er ikke skrevet til Reeft.");}
+function quickChange(i,w){addChange(techs[i][0],"Reserveret i planen",`Uge ${weekNo(plus(range().base,w*7))}`,"Manuel vurdering kræves");alert("Reservationen er føjet til ændringsoversigten. Den er ikke skrevet til Reeft.");}
 function renderProjects(){let r=range(),data=activeProjects(r);$("projectTotal").textContent=data.length;$("projectUnder").textContent=data.filter(p=>p.assigned.length<p.need).length;$("projectOver").textContent=data.filter(p=>p.assigned.length>p.need).length;$("projectHours").textContent=data.reduce((s,p)=>s+p.hours,0).toLocaleString("da-DK");
 $("projectRows").innerHTML=data.map(p=>{let d=projDates(p,r),diff=p.assigned.length-p.need,st=diff<0?["b-red","Underbemandet"]:diff>0?["b-amber","Overbemandet"]:["b-green","Dækket"];return `<tr class="clickrow ${p.id===activeProject?"selected":""}" onclick="selectProject(${p.id})"><td><b>${p.name}</b></td><td>${p.customer}</td><td>${fmt(d.start)}</td><td>${fmt(d.end)}</td><td>${p.hours} timer</td><td>${p.need}</td><td>${p.assigned.length}</td><td><span class="badge ${st[0]}">${st[1]}</span></td><td><button class="btn secondary" style="height:28px;padding:0 10px;font-size:10px" onclick="event.stopPropagation();selectProject(${p.id})">Åbn</button></td></tr>`}).join("");
 if(!data.some(p=>p.id===activeProject))activeProject=data[0]?.id||null;renderProjectDetail()}
@@ -379,7 +379,7 @@ function proposalStatus(p,tid,r,weekIndex){
  }
  if(conflicts.length)return {status:"red",detail:"Ikke disponibel · "+conflicts.join(", ")};
  const other=activeProjects(r).filter(x=>x.id!==p.id&&x.assigned.includes(tid)&&projectWeekIndex(x,r,weekIndex)>=0);
- if(other.length)return {status:"yellow",detail:"Foreslået til: "+other.map(x=>x.name).join(", ")};
+ if(other.length)return {status:"yellow",detail:"Reserveret til: "+other.map(x=>x.name).join(", ")};
  return {status:"available",detail:`${Math.max(0,weeklyCapacity[tid]-weekLoad(r,weekIndex)[tid]).toFixed(1)} timer ledige`};
 }
 function renderProjectDetail(){
@@ -426,7 +426,7 @@ function renderProjectDetail(){
  });
  proposed.sort((a,b)=>Number(a.red)-Number(b.red)||Number(a.yellow)-Number(b.yellow)||Number(isFavorite(b.tid))-Number(isFavorite(a.tid))||techs[a.tid][0].localeCompare(techs[b.tid][0],"da"));
  const dayStatus=dayTotal<=0.01?"day-red":dayTotal+0.01>=targetHours?"day-green":"day-yellow";
- $("projectWeekDetail").innerHTML=`<div class="detailbox"><h3>Timefordeling · ${fmt(day,{weekday:"long",day:"2-digit",month:"long",year:"numeric"})}</h3><div class="personrow"><span class="small">Projektets bemanding denne dag</span><b>${dayTotal.toFixed(1)} / ${targetHours.toFixed(1)} timer</b></div><div class="small"><span class="badge ${dayStatus==="day-green"?"b-green":dayStatus==="day-yellow"?"b-amber":"b-red"}">${dayStatus==="day-green"?"Dækket":dayStatus==="day-yellow"?"Delvist bemandet":"Underbemandet"}</span></div>${assigned.filter(tid=>(Number(dayMap[tid])||0)>0).map(tid=>`<div class="personrow"><span><b>${nameWithDuty(tid,day)}</b> <span class="small">· ${jobTypeFor(tid)}</span></span><span><input type="number" min="0" max="16" step="0.5" value="${(Number(dayMap[tid])||0).toFixed(1)}" aria-label="Timer for ${techs[tid][0]}" style="width:76px;padding:5px;border:1px solid #d8e0e7;border-radius:5px;text-align:right" onchange="setDayAllocation(${p.id},'${key}',${tid},this.value)"> <span class="small">timer</span></span></div>`).join("")}<div class="small" style="margin-top:8px">Ugens estimat fordeles ligeligt på fem hverdage som udgangspunkt. Timer kan ændres pr. montør og dato.</div></div><div class="detailbox"><div class="detail-head-filter"><h3>Andre montører · disponering denne dag</h3><select class="site-select project-tech-filter" aria-label="Filtrer montører efter ansættelsessted" onchange="setProjectWorksiteFilter(this.value)"><option value="all" ${projectWorksiteFilter==="all"?"selected":""}>Alle montører</option>${WORKSITES.map(site=>`<option value="${site}" ${projectWorksiteFilter===site?"selected":""}>${site}</option>`).join("")}</select></div><div class="small" style="margin-bottom:8px"><span class="badge b-green">Grøn · disponibel</span> <span class="badge b-amber">Gul · delvist optaget</span> <span class="badge b-red">Rød · ingen kapacitet</span></div>${proposed.filter(x=>projectWorksiteFilter==="all"||sitesFor(x.tid).includes(projectWorksiteFilter)).map(x=>`<div class="personrow" style="${x.red?"background:var(--red-soft);":x.yellow?"background:var(--amber-soft);":""}"><span><b>${isFavorite(x.tid)?'<span class="favorite-star">★</span> ':""}${nameWithDuty(x.tid,day)}</b> <span class="small">· ${jobTypeFor(x.tid)}</span><br><span class="small">${x.yellow?"Foreslået til: "+x.other.map(o=>o.name).join(", "):`${Math.max(0,x.dailyNorm-x.h).toFixed(1)} timer ledige denne dag`}</span></span><span class="proposal-actions">${x.red?'<span class="badge b-red">Ikke disponibel</span>':`<span class="proposal-label">Forslå til:</span><button class="btn secondary proposal-btn" onclick="proposeDay(${p.id},${x.tid},'${key}')">Valgt dag</button><button class="btn secondary proposal-btn" onclick="proposeWeek(${p.id},${x.tid},'${key}')">Hele ugen</button><button class="btn secondary proposal-btn" onclick="proposeProjectPeriod(${p.id},${x.tid})">Hele projektperioden</button>`}</span></div>`).join("")}<div class="small" style="margin-top:8px">Dagsnorm beregnes som ugentlig normtid / 5. Forslag kontrolleres mod montørens resterende dagskapacitet.</div></div>`;
+ $("projectWeekDetail").innerHTML=`<div class="detailbox"><h3>Timefordeling · ${fmt(day,{weekday:"long",day:"2-digit",month:"long",year:"numeric"})}</h3><div class="personrow"><span class="small">Projektets bemanding denne dag</span><b>${dayTotal.toFixed(1)} / ${targetHours.toFixed(1)} timer</b></div><div class="small"><span class="badge ${dayStatus==="day-green"?"b-green":dayStatus==="day-yellow"?"b-amber":"b-red"}">${dayStatus==="day-green"?"Dækket":dayStatus==="day-yellow"?"Delvist bemandet":"Underbemandet"}</span></div>${assigned.filter(tid=>(Number(dayMap[tid])||0)>0).map(tid=>`<div class="personrow"><span><b>${nameWithDuty(tid,day)}</b> <span class="small">· ${jobTypeFor(tid)}</span></span><span><input type="number" min="0" max="16" step="0.5" value="${(Number(dayMap[tid])||0).toFixed(1)}" aria-label="Timer for ${techs[tid][0]}" style="width:76px;padding:5px;border:1px solid #d8e0e7;border-radius:5px;text-align:right" onchange="setDayAllocation(${p.id},'${key}',${tid},this.value)"> <span class="small">timer</span></span></div>`).join("")}<div class="small" style="margin-top:8px">Ugens estimat fordeles ligeligt på fem hverdage som udgangspunkt. Timer kan ændres pr. montør og dato.</div></div><div class="detailbox"><div class="detail-head-filter"><h3>Andre montører · disponering denne dag</h3><select class="site-select project-tech-filter" aria-label="Filtrer montører efter ansættelsessted" onchange="setProjectWorksiteFilter(this.value)"><option value="all" ${projectWorksiteFilter==="all"?"selected":""}>Alle montører</option>${WORKSITES.map(site=>`<option value="${site}" ${projectWorksiteFilter===site?"selected":""}>${site}</option>`).join("")}</select></div><div class="small" style="margin-bottom:8px"><span class="badge b-green">Grøn · disponibel</span> <span class="badge b-amber">Gul · delvist optaget</span> <span class="badge b-red">Rød · ingen kapacitet</span></div>${proposed.filter(x=>projectWorksiteFilter==="all"||sitesFor(x.tid).includes(projectWorksiteFilter)).map(x=>`<div class="personrow" style="${x.red?"background:var(--red-soft);":x.yellow?"background:var(--amber-soft);":""}"><span><b>${isFavorite(x.tid)?'<span class="favorite-star">★</span> ':""}${nameWithDuty(x.tid,day)}</b> <span class="small">· ${jobTypeFor(x.tid)}</span><br><span class="small">${x.yellow?"Reserveret til: "+x.other.map(o=>o.name).join(", "):`${Math.max(0,x.dailyNorm-x.h).toFixed(1)} timer ledige denne dag`}</span></span><span class="proposal-actions">${x.red?'<span class="badge b-red">Ikke disponibel</span>':`<span class="proposal-label">Reserver:</span><button class="btn secondary proposal-btn" onclick="proposeDay(${p.id},${x.tid},'${key}')">Valgt dag</button><button class="btn secondary proposal-btn" onclick="proposeWeek(${p.id},${x.tid},'${key}')">Hele ugen</button><button class="btn secondary proposal-btn" onclick="proposeProjectPeriod(${p.id},${x.tid})">Hele projektperioden</button>`}</span></div>`).join("")}<div class="small" style="margin-top:8px">Dagsnorm beregnes som ugentlig normtid / 5. Reservationer kontrolleres mod montørens resterende dagskapacitet.</div></div>`;
 }
 function setProjectWorksiteFilter(value){projectWorksiteFilter=value;renderProjectDetail()}
 function setProjectWeekOffset(value){projectWeekOffset=Math.max(0,Number(value)||0);renderProjectDetail()}
@@ -454,7 +454,7 @@ function proposeDay(pid,tid,key){
  if(hours<=0.01){alert(`${techs[tid][0]} har ikke ledig kapacitet til projektet ${fmt(date)}.`);return}
  p.dayAllocations[key]=p.dayAllocations[key]||{};
  p.dayAllocations[key][tid]=current+hours;
- addChange(p.name+" / "+techs[tid][0],"Montør foreslået til dato",fmt(date),`${hours.toFixed(1)} timer foreslået til ${fmt(date)}. Reeft er ikke ændret.`);
+ addChange(p.name+" / "+techs[tid][0],"Montør reserveret til dato",fmt(date),`${hours.toFixed(1)} timer reserveret til ${fmt(date)}. Reeft er ikke ændret.`);
  renderProjectDetail();renderProjects();renderTech();
 }
 function proposeWeek(pid,tid,selectedKey){
@@ -479,9 +479,9 @@ function proposeWeek(pid,tid,selectedKey){
   p.dayAllocations[d.key][tid]=(Number(p.dayAllocations[d.key][tid])||0)+d.hours;
  });
  const total=days.reduce((s,d)=>s+d.hours,0);
- addChange(p.name+" / "+techs[tid][0],"Montør foreslået til hele ugen",`Uge ${weekNo(weekStart)}`,`${total.toFixed(1)} timer fordelt på ${days.length} hverdage. Forslaget kan medføre overbemanding i forhold til estimatet. Reeft er ikke ændret.`);
+ addChange(p.name+" / "+techs[tid][0],"Montør reserveret til hele ugen",`Uge ${weekNo(weekStart)}`,`${total.toFixed(1)} timer fordelt på ${days.length} hverdage. Reservationen kan medføre overbemanding i forhold til estimatet. Reeft er ikke ændret.`);
  renderProjectDetail();renderProjects();renderTech();
- alert(`${techs[tid][0]} er foreslået til ${days.length} hverdage i uge ${weekNo(weekStart)} (${total.toFixed(1)} timer).`);
+ alert(`${techs[tid][0]} er reserveret til ${days.length} hverdage i uge ${weekNo(weekStart)} (${total.toFixed(1)} timer).`);
 }
 function proposeProjectPeriod(pid,tid){
  const p=projects.find(x=>x.id===pid),r=range();if(!p)return;
@@ -498,9 +498,9 @@ function proposeProjectPeriod(pid,tid){
  if(!days.length){alert(`${techs[tid][0]} har ikke ledig kapacitet i projektperioden.`);return}
  days.forEach(d=>{p.dayAllocations[d.key]=p.dayAllocations[d.key]||{};p.dayAllocations[d.key][tid]=(Number(p.dayAllocations[d.key][tid])||0)+d.hours;});
  const total=days.reduce((s,d)=>s+d.hours,0);
- addChange(p.name+" / "+techs[tid][0],"Montør foreslået til hele projektperioden",`${fmt(d.start)} – ${fmt(d.end)}`,`${total.toFixed(1)} timer fordelt på ${days.length} hverdage. Forslaget kan medføre overbemanding i forhold til estimatet. Reeft er ikke ændret.`);
+ addChange(p.name+" / "+techs[tid][0],"Montør reserveret til hele projektperioden",`${fmt(d.start)} – ${fmt(d.end)}`,`${total.toFixed(1)} timer fordelt på ${days.length} hverdage. Reservationen kan medføre overbemanding i forhold til estimatet. Reeft er ikke ændret.`);
  renderProjectDetail();renderProjects();renderTech();
- alert(`${techs[tid][0]} er foreslået på ${days.length} hverdage i projektperioden (${total.toFixed(1)} timer).`);
+ alert(`${techs[tid][0]} er reserveret på ${days.length} hverdage i projektperioden (${total.toFixed(1)} timer).`);
 }
 function setProjectAllocation(pid,idx,tid,value){let p=projects.find(x=>x.id===pid),n=Number(value);if(!p||!Number.isFinite(n)||n<0||n>200){alert("Indtast et timetal mellem 0 og 200.");renderProjectDetail();return}p.allocations[idx][tid]=n;let total=p.assigned.reduce((v,i)=>v+(Number(p.allocations[idx][i])||0),0),target=p.weekHours[idx]||0;addChange(p.name,"Timefordeling ændret",`Uge ${weekNo(plus(range().base,(projDates(p,range()).start.getTime()-range().base.getTime())/604800000+idx))}`,`${techs[tid][0]}: ${n.toFixed(1)} timer. Fordelt i alt ${total.toFixed(1)} af ${target} timer.`);renderProjectDetail();renderTech()}
 function selectWeek(w){activeWeek=w;renderProjectDetail();renderTech()}
@@ -512,7 +512,7 @@ function propose(pid,tid,w){
  if(selectedWeekIdx<0||selectedWeekIdx>=p.weekHours.length){alert("Den valgte uge ligger uden for projektperioden.");return;}
 
  // Bemandingen er projekt-dækkende i denne version. Kontrollér derfor ALLE projektuger,
- // ikke kun den uge hvor brugeren klikker Foreslå.
+ // ikke kun den uge hvor brugeren klikker Reserver.
  const proposedTeamSize=p.assigned.length+1;
  const proposedHours=p.weekHours.map(hours=>hours/proposedTeamSize);
  const conflicts=[];
