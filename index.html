@@ -481,7 +481,7 @@ function proposeWeek(pid,tid,selectedKey){
  const total=days.reduce((s,d)=>s+d.hours,0);
  addChange(p.name+" / "+techs[tid][0],"Montør reserveret til hele ugen",`Uge ${weekNo(weekStart)}`,`${total.toFixed(1)} timer fordelt på ${days.length} hverdage. Reservationen kan medføre overbemanding i forhold til estimatet. Reeft er ikke ændret.`);
  renderProjectDetail();renderProjects();renderTech();
- alert(`${techs[tid][0]} er reserveret til ${days.length} hverdage i uge ${weekNo(weekStart)} (${total.toFixed(1)} timer).`);
+ // Ingen succes-pop-up; reservationen vises direkte i planlægningen.
 }
 function proposeProjectPeriod(pid,tid){
  const p=projects.find(x=>x.id===pid),r=range();if(!p)return;
@@ -500,7 +500,7 @@ function proposeProjectPeriod(pid,tid){
  const total=days.reduce((s,d)=>s+d.hours,0);
  addChange(p.name+" / "+techs[tid][0],"Montør reserveret til hele projektperioden",`${fmt(d.start)} – ${fmt(d.end)}`,`${total.toFixed(1)} timer fordelt på ${days.length} hverdage. Reservationen kan medføre overbemanding i forhold til estimatet. Reeft er ikke ændret.`);
  renderProjectDetail();renderProjects();renderTech();
- alert(`${techs[tid][0]} er reserveret på ${days.length} hverdage i projektperioden (${total.toFixed(1)} timer).`);
+ // Ingen succes-pop-up; reservationen vises direkte i planlægningen.
 }
 function setProjectAllocation(pid,idx,tid,value){let p=projects.find(x=>x.id===pid),n=Number(value);if(!p||!Number.isFinite(n)||n<0||n>200){alert("Indtast et timetal mellem 0 og 200.");renderProjectDetail();return}p.allocations[idx][tid]=n;let total=p.assigned.reduce((v,i)=>v+(Number(p.allocations[idx][i])||0),0),target=p.weekHours[idx]||0;addChange(p.name,"Timefordeling ændret",`Uge ${weekNo(plus(range().base,(projDates(p,range()).start.getTime()-range().base.getTime())/604800000+idx))}`,`${techs[tid][0]}: ${n.toFixed(1)} timer. Fordelt i alt ${total.toFixed(1)} af ${target} timer.`);renderProjectDetail();renderTech()}
 function selectWeek(w){activeWeek=w;renderProjectDetail();renderTech()}
