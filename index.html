@@ -597,6 +597,27 @@ function setMode(m){
  if(sectionTitle) sectionTitle.textContent=sectionTitles[m]||"Samblik";
  document.querySelectorAll(".nav a").forEach(a=>a.classList.remove("active"));
  document.querySelectorAll(".nav a[data-mode]").forEach(a=>a.classList.toggle("active",a.dataset.mode===m));
+ const nav=document.querySelector(".sidebar .nav");
+ if(nav){nav.style.setProperty("display","block","important");nav.style.setProperty("width","100%","important");}
+ document.querySelectorAll(".sidebar .nav a").forEach(a=>{
+  a.style.setProperty("display","flex","important");
+  a.style.setProperty("box-sizing","border-box","important");
+  a.style.setProperty("width","100%","important");
+  a.style.setProperty("min-width","100%","important");
+  a.style.setProperty("max-width","100%","important");
+  a.style.setProperty("align-items","center","important");
+  a.style.setProperty("justify-content","flex-start","important");
+  a.style.setProperty("padding","9px 10px","important");
+  a.style.setProperty("margin","3px 0","important");
+  a.style.setProperty("border-radius","4px","important");
+  if(a.classList.contains("active")){
+   a.style.setProperty("background-color","#36566f","important");
+   a.style.setProperty("color","#fff","important");
+   a.style.setProperty("box-shadow","none","important");
+  }else{
+   a.style.removeProperty("background-color");
+  }
+ });
  $("navSettings").classList.toggle("active",m==="settings");
  const logLink=Array.from(document.querySelectorAll(".nav a")).find(a=>a.textContent.includes("Logbog"));
  if(logLink)logLink.classList.toggle("active",m==="changes");
