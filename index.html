@@ -240,7 +240,7 @@ body:has(#changes:not(.hidden)) #globalFilters{display:none!important}
  const form=document.getElementById("loginForm"),screen=document.getElementById("loginScreen");
  const error=document.getElementById("loginError"),submit=form?.querySelector('button[type="submit"]');
  let client=null;
- function showApp(){document.body.classList.add("authenticated");screen?.remove();addLogout();}
+ function showApp(){document.body.classList.add("authenticated");screen?.remove();addLogout();window.samblikSupabase=client;window.loadSupabaseTechnicians?.();}
  function addLogout(){
   if(document.getElementById("samblikLogout"))return;
   const b=document.createElement("button");b.id="samblikLogout";b.type="button";b.textContent="Log ud";
@@ -304,7 +304,30 @@ body:has(#changes:not(.hidden)) #globalFilters{display:none!important}
 
 const techs=[
 ["Anders Madsen","Montage"],["Brian Sørensen","Montage"],["Christian Jensen","Service"],["Daniel Nielsen","Service"],["Emil Pedersen","Projekt"],["Frederik Hansen","Montage"],["Gitte Larsen","Service"],["Henrik Christensen","Projekt"],["Jesper Thomsen","Montage"],["Kasper Poulsen","Service"],["Lars Rasmussen","Projekt"],["Martin Jørgensen","Montage"],["Mikkel Petersen","Service"],["Nicolai Møller","Projekt"],["Oliver Andersen","Montage"],["Peter Lund","Service"],["Rasmus Jakobsen","Montage"],["Søren Mortensen","Service"]];
+
 const weeklyCapacity=[37,20,37,32,37,37,30,37,37,20,37,37,30,37,37,37,37,37];
+// Montørlisten indlæses fra Supabase efter login. Sortering på medarbejdernummer
+// holder demo-ID'erne stabile, så eksisterende demo-disponeringer fortsat peger rigtigt.
+async function loadSupabaseTechnicians(){
+ const db=window.samblikSupabase;if(!db)return;
+ try{
+  const {data,error}=await db.from("technicians").select("id,employee_number,first_name,last_name,weekly_norm_hours,job_types(name),departments(name)").eq("active",true).order("employee_number",{ascending:true,nullsFirst:false}).order("last_name",{ascending:true});
+  if(error)throw error;
+  if(!Array.isArray(data))throw new Error("Ugyldigt svar fra databasen.");
+  techs.splice(0,techs.length,...data.map(t=>[String(t.first_name||"")+" "+String(t.last_name||""),t.job_types?.name||"Montage"]));
+  weeklyCapacity.splice(0,weeklyCapacity.length,...data.map(t=>Number(t.weekly_norm_hours)||37));
+  techJobTypes={};techSites={};
+  data.forEach((t,i)=>{techJobTypes[i]=t.job_types?.name||"Montage";techSites[i]=[t.departments?.name||"Egå"];});
+  favoriteTechs=favoriteTechs.filter(i=>i>=0&&i<techs.length);
+  renderTech();renderSettings();renderProjects();renderDuty();
+ }catch(err){
+  console.error("Kunne ikke hente montører fra Supabase:",err);
+  const el=document.getElementById("techPipeline");
+  if(el)el.insertAdjacentHTML("beforebegin",'<div class="small" style="color:#b33;padding:8px 0">Montørdata kunne ikke hentes fra databasen. Viser ikke lokale ændringer som gemte data.</div>');
+ }
+}
+window.loadSupabaseTechnicians=loadSupabaseTechnicians;
+
 const JOB_TYPES=["Montage","Service","Projekt"],JOB_TYPE_KEY="samblik_montor_jobtype_v1";let techJobTypes={};try{techJobTypes=JSON.parse(localStorage.getItem(JOB_TYPE_KEY)||"{}")||{}}catch(e){techJobTypes={}}function jobTypeFor(i){return techJobTypes[i]||techs[i][1]}function saveJobType(i,value){techJobTypes[i]=value;try{localStorage.setItem(JOB_TYPE_KEY,JSON.stringify(techJobTypes))}catch(e){}renderSettings();renderTech()}
 const WORKSITES=["Aalborg","Egå","Kolding","Ringsted"],WORKSITE_KEY="samblik_montor_arbejdssteder_v1";let techSites={};try{techSites=JSON.parse(localStorage.getItem(WORKSITE_KEY)||"{}")||{}}catch(e){techSites={}}function sitesFor(i){return Array.isArray(techSites[i])&&techSites[i].length?techSites[i]:["Egå"]}function saveTechSites(i,site){techSites[i]=[site];try{localStorage.setItem(WORKSITE_KEY,JSON.stringify(techSites))}catch(e){}renderSettings();renderTech()}
 const FAVORITES_KEY="samblik_personlige_favoritmontorer_v1";
