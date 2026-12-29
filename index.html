@@ -325,7 +325,7 @@ async function loadSupabaseTechnicians(){
   if(!Array.isArray(data))throw new Error("Ugyldigt svar fra databasen.");
   technicianDbIds=data.map(t=>t.id);
   techs.splice(0,techs.length,...data.map(t=>[String(t.first_name||"")+" "+String(t.last_name||""),jobTypes.get(t.job_type_id)||"Montage"]));
-  weeklyCapacity.splice(0,weeklyCapacity.length,...data.map(t=>Number(t.weekly_norm_hours)||37));
+  weeklyCapacity.splice(0,weeklyCapacity.length,...data.map(t=>(t.weekly_norm_hours==null?37:Number(t.weekly_norm_hours))));
   techJobTypes={};techSites={};
   data.forEach((t,i)=>{techJobTypes[i]=jobTypes.get(t.job_type_id)||"Montage";techSites[i]=[departments.get(t.department_id)||"Egå"];});
   favoriteTechs=favoriteTechs.filter(i=>i>=0&&i<techs.length);
