@@ -152,6 +152,10 @@ body:not(.authenticated) .shell{display:none!important}
  #changes .changes{gap:7px;flex-wrap:nowrap}
 }
 
+
+/* Hard-hide the shared planning period controls while the logbook is active */
+body[data-mode="changes"] #globalFilters{display:none!important}
+
 </style></head>
 <body><section class="login-screen" id="loginScreen" aria-label="Log ind på Samblik">
 <form class="login-card" id="loginForm" autocomplete="on">
@@ -539,6 +543,8 @@ function setCapacity(i,value){
 }
 function setMode(m){
  mode=m;
+ document.body.dataset.mode=m;
+ $("globalFilters").style.display=(m==="changes")?"none":"";
  const sectionTitles={tech:"Montører",project:"Projekter",duty:"Vagt",changes:"Logbog",settings:"Indstillinger"};
  const sectionTitle=document.getElementById("sectionTitle");
  if(sectionTitle) sectionTitle.textContent=sectionTitles[m]||"Samblik";
