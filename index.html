@@ -616,7 +616,32 @@ renderTech();renderProjects();renderSettings();renderChanges();renderDuty();
 </script></body></html>
 
 
-/* Active navigation: full rectangular highlight across the menu row */
+
+/* Active navigation: highlight spans the complete text row */
+.sidebar .nav a.active,
+.sidebar .nav a.active:link,
+.sidebar .nav a.active:visited{
+ display:flex!important;
+ align-items:center!important;
+ justify-content:flex-start!important;
+ box-sizing:border-box!important;
+ width:100%!important;
+ min-width:100%!important;
+ max-width:100%!important;
+ min-height:40px!important;
+ padding:9px 12px!important;
+ margin:3px 0!important;
+ background:#36566f!important;
+ background-color:#36566f!important;
+ color:#fff!important;
+ border:0!important;
+ border-radius:4px!important;
+ box-shadow:none!important;
+ text-decoration:none!important;
+}
+.sidebar .nav a.active span,
+.sidebar .nav a.active .nav-label{color:#fff!important}
+
 .sidebar .nav a.active,
 .sidebar .nav a.active:link,
 .sidebar .nav a.active:visited{
