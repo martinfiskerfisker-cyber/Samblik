@@ -333,34 +333,39 @@ async function loadSupabaseProjectsAndReservations(){
   rows.forEach(row=>{
    const p=projects.find(x=>x.dbId===row.project_id),tid=techIndex.get(row.technician_id);
    if(!p||tid===undefined)return;
+   if(row.status==="cancelled")return;
    const key=String(row.reservation_date).slice(0,10);
    (p.dayAllocations[key]||(p.dayAllocations[key]={}))[tid]=Number(row.hours)||0;
-   if(row.status!=="cancelled"&&!p.assigned.includes(tid))p.assigned.push(tid);
+   if(!p.assigned.includes(tid))p.assigned.push(tid);
   });
   projects.forEach(p=>{p.assigned.sort((a,b)=>a-b);});
  }
  renderProjects();renderTech();
 }
 async function saveProjectDayAllocations(p,keys){
- if(p){
-  const used=new Set();
-  Object.values(p.dayAllocations||{}).forEach(day=>Object.entries(day||{}).forEach(([tid,h])=>{if(Number(h)>0)used.add(Number(tid));}));
-  p.assigned=[...used].sort((a,b)=>a-b);
- }
+ if(!p)return;
+ const used=new Set();
+ Object.values(p.dayAllocations||{}).forEach(day=>Object.entries(day||{}).forEach(([tid,h])=>{if(Number(h)>0)used.add(Number(tid));}));
+ p.assigned=[...used].sort((a,b)=>a-b);
  const db=window.samblikSupabase;
- if(!db||!p?.dbId)return;
+ if(!db||!p.dbId)return;
  const {data:{user},error:userError}=await db.auth.getUser();
  if(userError)throw userError;
- const rows=[];
- [...new Set(keys)].forEach(key=>{
-  Object.entries(p.dayAllocations[key]||{}).forEach(([idx,hours])=>{
-   const tid=technicianDbIds[Number(idx)];
-   if(tid)rows.push({project_id:p.dbId,technician_id:tid,reservation_date:key,hours:Number(hours)||0,status:"reserved",source:"samblik",reserved_by:user?.id||null});
-  });
- });
- if(!rows.length)return;
- const {error}=await db.from("reservations").upsert(rows,{onConflict:"project_id,technician_id,reservation_date"});
- if(error)throw error;
+ for(const key of [...new Set(keys)]){
+  const desired=Object.entries(p.dayAllocations[key]||{}).filter(([,h])=>Number(h)>0).map(([idx,hours])=>({project_id:p.dbId,technician_id:technicianDbIds[Number(idx)],reservation_date:key,hours:Number(hours),status:"reserved",source:"samblik",reserved_by:user?.id||null})).filter(row=>row.technician_id);
+  const desiredIds=new Set(desired.map(row=>row.technician_id));
+  const {data:existing,error:readError}=await db.from("reservations").select("id,technician_id,status").eq("project_id",p.dbId).eq("reservation_date",key);
+  if(readError)throw readError;
+  const cancelIds=(existing||[]).filter(row=>!desiredIds.has(row.technician_id)&&row.status!=="cancelled").map(row=>row.id);
+  if(desired.length){
+   const {error}=await db.from("reservations").upsert(desired,{onConflict:"project_id,technician_id,reservation_date"});
+   if(error)throw error;
+  }
+  if(cancelIds.length){
+   const {error}=await db.from("reservations").update({status:"cancelled"}).in("id",cancelIds);
+   if(error)throw error;
+  }
+ }
 }
 async function loadSupabaseTechnicians(){
  const db=window.samblikSupabase;if(!db)return;
