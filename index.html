@@ -171,7 +171,7 @@ body:has(#changes:not(.hidden)) #globalFilters{display:none!important}
 <div class="login-kicker">Planlægning &amp; bemanding</div>
 <h1 class="login-heading">Log ind</h1>
 <p class="login-copy">Log ind for at fortsætte til Samblik.</p>
-<label class="login-field">Brugernavn<input id="loginUser" name="username" type="text" autocomplete="username" autocapitalize="none" required placeholder="Indtast brugernavn"></label>
+<label class="login-field">E-mail<input id="loginUser" name="email" type="email" autocomplete="username" autocapitalize="none" required placeholder="Indtast e-mailadresse"></label>
 <label class="login-field">Adgangskode<input id="loginPass" name="password" type="password" autocomplete="current-password" required placeholder="Indtast adgangskode"></label>
 <button class="login-submit" type="submit">Log ind</button>
 <p class="login-error" id="loginError" role="alert" aria-live="polite"></p>
@@ -229,18 +229,49 @@ body:has(#changes:not(.hidden)) #globalFilters{display:none!important}
 </section>
 <div class="foot" id="about">Prototypen arbejder kun med lokale eksempeldata. Ændringer synkroniseres ikke med Reeft. Eksporten er en arbejdsliste til manuel opdatering i Reeft.</div>
 </main></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 
-// Demo-login gate. Client-side credentials are visible in source and are not secure authentication.
+// Supabase Auth – rigtig serverbaseret login.
 (function(){
+ const SUPABASE_URL="https://ucjchpfrhnsmqiwnkzgx.supabase.co";
+ const SUPABASE_PUBLISHABLE_KEY="sb_publishable_GWZFAzA1nX1L76Fhbba8fQ_TWa4WJBQ";
  const form=document.getElementById("loginForm"),screen=document.getElementById("loginScreen");
- if(sessionStorage.getItem("samblik_demo_auth")==="1"){document.body.classList.add("authenticated");screen?.remove();}
- form?.addEventListener("submit",function(e){e.preventDefault();
-  const user=(document.getElementById("loginUser").value||"").trim();
-  const pass=document.getElementById("loginPass").value||"";
-  if(user==="MF"&&pass==="123kat"){sessionStorage.setItem("samblik_demo_auth","1");document.body.classList.add("authenticated");screen.remove();}
-  else{document.getElementById("loginError").textContent="Forkert brugernavn eller adgangskode.";document.getElementById("loginPass").value="";document.getElementById("loginPass").focus();}
+ const error=document.getElementById("loginError"),submit=form?.querySelector('button[type="submit"]');
+ let client=null;
+ function showApp(){document.body.classList.add("authenticated");screen?.remove();addLogout();}
+ function addLogout(){
+  if(document.getElementById("samblikLogout"))return;
+  const b=document.createElement("button");b.id="samblikLogout";b.type="button";b.textContent="Log ud";
+  b.style.cssText="position:fixed;right:14px;bottom:14px;z-index:10000;border:1px solid #d8e0e7;border-radius:7px;background:#fff;color:#34495a;padding:9px 13px;font-weight:700;box-shadow:0 2px 10px rgba(0,0,0,.08);cursor:pointer";
+  b.addEventListener("click",async()=>{b.disabled=true;const {error:e}=await client.auth.signOut();if(e){alert("Kunne ikke logge ud: "+e.message);b.disabled=false;return;}location.reload();});
+  document.body.appendChild(b);
+ }
+ async function start(){
+  if(!window.supabase?.createClient){error.textContent="Login kunne ikke indlæses. Genindlæs siden.";return;}
+  client=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
+  const {data:{session},error:sessionError}=await client.auth.getSession();
+  if(sessionError){error.textContent="Kunne ikke kontrollere login: "+sessionError.message;return;}
+  if(session){
+   const {data:profile,error:profileError}=await client.from("profiles").select("role,active").eq("id",session.user.id).single();
+   if(profileError||!profile?.active){await client.auth.signOut();error.textContent="Brugeren er ikke aktiveret i Samblik.";return;}
+   showApp();
+  }
+  client.auth.onAuthStateChange(event=>{if(event==="SIGNED_OUT")document.body.classList.remove("authenticated");});
+ }
+ form?.addEventListener("submit",async e=>{
+  e.preventDefault();error.textContent="";
+  if(!client){error.textContent="Login er stadig ved at blive indlæst. Prøv igen om et øjeblik.";return;}
+  const email=(document.getElementById("loginUser").value||"").trim();
+  const password=document.getElementById("loginPass").value||"";
+  submit.disabled=true;submit.textContent="Logger ind…";
+  const {data,error:authError}=await client.auth.signInWithPassword({email,password});
+  if(authError){error.textContent="Login mislykkedes. Kontrollér e-mail og adgangskode.";document.getElementById("loginPass").value="";document.getElementById("loginPass").focus();submit.disabled=false;submit.textContent="Log ind";return;}
+  const {data:profile,error:profileError}=await client.from("profiles").select("role,active").eq("id",data.user.id).single();
+  if(profileError||!profile?.active){await client.auth.signOut();error.textContent="Brugeren er ikke aktiveret i Samblik.";submit.disabled=false;submit.textContent="Log ind";return;}
+  showApp();
  });
+ start();
 })();
 
 const techs=[
