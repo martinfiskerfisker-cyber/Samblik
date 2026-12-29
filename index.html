@@ -342,6 +342,11 @@ async function loadSupabaseProjectsAndReservations(){
  renderProjects();renderTech();
 }
 async function saveProjectDayAllocations(p,keys){
+ if(p){
+  const used=new Set();
+  Object.values(p.dayAllocations||{}).forEach(day=>Object.entries(day||{}).forEach(([tid,h])=>{if(Number(h)>0)used.add(Number(tid));}));
+  p.assigned=[...used].sort((a,b)=>a-b);
+ }
  const db=window.samblikSupabase;
  if(!db||!p?.dbId)return;
  const {data:{user},error:userError}=await db.auth.getUser();
