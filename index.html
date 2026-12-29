@@ -306,6 +306,7 @@ const techs=[
 ["Anders Madsen","Montage"],["Brian Sørensen","Montage"],["Christian Jensen","Service"],["Daniel Nielsen","Service"],["Emil Pedersen","Projekt"],["Frederik Hansen","Montage"],["Gitte Larsen","Service"],["Henrik Christensen","Projekt"],["Jesper Thomsen","Montage"],["Kasper Poulsen","Service"],["Lars Rasmussen","Projekt"],["Martin Jørgensen","Montage"],["Mikkel Petersen","Service"],["Nicolai Møller","Projekt"],["Oliver Andersen","Montage"],["Peter Lund","Service"],["Rasmus Jakobsen","Montage"],["Søren Mortensen","Service"]];
 
 const weeklyCapacity=[37,20,37,32,37,37,30,37,37,20,37,37,30,37,37,37,37,37];
+let technicianDbIds=[],departmentDbIds=[],jobTypeDbIds=[];
 // Montørlisten indlæses fra Supabase efter login. Sortering på medarbejdernummer
 // holder demo-ID'erne stabile, så eksisterende demo-disponeringer fortsat peger rigtigt.
 async function loadSupabaseTechnicians(){
@@ -319,8 +320,10 @@ async function loadSupabaseTechnicians(){
   if(techRes.error)throw techRes.error;if(deptRes.error)throw deptRes.error;if(jobRes.error)throw jobRes.error;
   const departments=new Map((deptRes.data||[]).map(x=>[x.id,x.name]));
   const jobTypes=new Map((jobRes.data||[]).map(x=>[x.id,x.name]));
+  departmentDbIds=(deptRes.data||[]);jobTypeDbIds=(jobRes.data||[]);
   const data=techRes.data||[];
   if(!Array.isArray(data))throw new Error("Ugyldigt svar fra databasen.");
+  technicianDbIds=data.map(t=>t.id);
   techs.splice(0,techs.length,...data.map(t=>[String(t.first_name||"")+" "+String(t.last_name||""),jobTypes.get(t.job_type_id)||"Montage"]));
   weeklyCapacity.splice(0,weeklyCapacity.length,...data.map(t=>Number(t.weekly_norm_hours)||37));
   techJobTypes={};techSites={};
@@ -335,8 +338,8 @@ async function loadSupabaseTechnicians(){
 }
 window.loadSupabaseTechnicians=loadSupabaseTechnicians;
 
-const JOB_TYPES=["Montage","Service","Projekt"],JOB_TYPE_KEY="samblik_montor_jobtype_v1";let techJobTypes={};try{techJobTypes=JSON.parse(localStorage.getItem(JOB_TYPE_KEY)||"{}")||{}}catch(e){techJobTypes={}}function jobTypeFor(i){return techJobTypes[i]||techs[i][1]}function saveJobType(i,value){techJobTypes[i]=value;try{localStorage.setItem(JOB_TYPE_KEY,JSON.stringify(techJobTypes))}catch(e){}renderSettings();renderTech()}
-const WORKSITES=["Aalborg","Egå","Kolding","Ringsted"],WORKSITE_KEY="samblik_montor_arbejdssteder_v1";let techSites={};try{techSites=JSON.parse(localStorage.getItem(WORKSITE_KEY)||"{}")||{}}catch(e){techSites={}}function sitesFor(i){return Array.isArray(techSites[i])&&techSites[i].length?techSites[i]:["Egå"]}function saveTechSites(i,site){techSites[i]=[site];try{localStorage.setItem(WORKSITE_KEY,JSON.stringify(techSites))}catch(e){}renderSettings();renderTech()}
+const JOB_TYPES=["Montage","Service","Projekt"],JOB_TYPE_KEY="samblik_montor_jobtype_v1";let techJobTypes={};try{techJobTypes=JSON.parse(localStorage.getItem(JOB_TYPE_KEY)||"{}")||{}}catch(e){techJobTypes={}}function jobTypeFor(i){return techJobTypes[i]||techs[i][1]}async function saveJobType(i,value){await updateTechnician(i,{job_type_id:jobTypeDbIds.find(x=>x.name===value)?.id||null},value)}
+const WORKSITES=["Aalborg","Egå","Kolding","Ringsted"],WORKSITE_KEY="samblik_montor_arbejdssteder_v1";let techSites={};try{techSites=JSON.parse(localStorage.getItem(WORKSITE_KEY)||"{}")||{}}catch(e){techSites={}}function sitesFor(i){return Array.isArray(techSites[i])&&techSites[i].length?techSites[i]:["Egå"]}async function saveTechSites(i,site){await updateTechnician(i,{department_id:departmentDbIds.find(x=>x.name===site)?.id||null},site)}
 const FAVORITES_KEY="samblik_personlige_favoritmontorer_v1";
 let favoriteTechs=[];
 try{favoriteTechs=JSON.parse(localStorage.getItem(FAVORITES_KEY)||"[]").filter(i=>Number.isInteger(i)&&i>=0&&i<techs.length)}catch(e){favoriteTechs=[]}
@@ -638,9 +641,16 @@ function renderDuty(){
 function renderSettings(){
  $('capacityRows').innerHTML=techs.map((t,i)=>{const opts=WORKSITES.map(site=>'<option value="'+site+'" '+(sitesFor(i)[0]===site?'selected':'')+'>'+site+'</option>').join('');const jobOpts=JOB_TYPES.map(type=>'<option value="'+type+'" '+(jobTypeFor(i)===type?'selected':'')+'>'+type+'</option>').join('');return '<tr><td><button class="favorite-toggle" onclick="toggleFavorite('+i+')">'+(isFavorite(i)?'★':'☆')+'</button> <b>'+t[0]+'</b></td><td><select class="site-select" aria-label="Job type for '+t[0]+'" onchange="saveJobType('+i+',this.value)">'+jobOpts+'</select></td><td><select class="site-select" aria-label="Ansættelsessted for '+t[0]+'" onchange="saveTechSites('+i+',this.value)">'+opts+'</select></td><td><input aria-label="Ugentlige timer for '+t[0]+'" type="number" min="0" max="60" step="0.5" value="'+weeklyCapacity[i]+'" style="width:90px;padding:6px;border:1px solid #d8e0e7;border-radius:5px" onchange="setCapacity('+i+',this.value)"></td><td><span class="small">100 % = '+weeklyCapacity[i]+' timer</span></td></tr>'}).join('');
 }
-function setCapacity(i,value){
- let n=Number(value);if(!Number.isFinite(n)||n<0||n>60){alert("Indtast et tal mellem 0 og 60 timer.");renderSettings();return;}
- weeklyCapacity[i]=n;renderSettings();renderTech();renderProjects();
+async function updateTechnician(i,fields,label){
+ const db=window.samblikSupabase,id=technicianDbIds[i];
+ if(!db||!id){alert("Montøren er ikke indlæst fra Supabase. Genindlæs siden og prøv igen.");return;}
+ const {error}=await db.from("technicians").update(fields).eq("id",id);
+ if(error){console.error("Supabase update fejlede:",error);alert("Ændringen kunne ikke gemmes i Supabase: "+error.message);await loadSupabaseTechnicians();return;}
+ await loadSupabaseTechnicians();
+}
+async function setCapacity(i,value){
+ const n=Number(value);if(!Number.isFinite(n)||n<0||n>60){alert("Indtast et tal mellem 0 og 60 timer.");renderSettings();return;}
+ await updateTechnician(i,{weekly_norm_hours:n},n);
 }
 function setMode(m){
  mode=m;
