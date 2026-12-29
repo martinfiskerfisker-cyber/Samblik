@@ -309,6 +309,54 @@ const weeklyCapacity=[37,20,37,32,37,37,30,37,37,20,37,37,30,37,37,37,37,37];
 let technicianDbIds=[],departmentDbIds=[],jobTypeDbIds=[];
 // Montørlisten indlæses fra Supabase efter login. Sortering på medarbejdernummer
 // holder demo-ID'erne stabile, så eksisterende demo-disponeringer fortsat peger rigtigt.
+async function loadSupabaseProjectsAndReservations(){
+ const db=window.samblikSupabase;if(!db)return;
+ const [projectRes,reservationRes]=await Promise.all([
+  db.from("projects").select("id,project_number,name,customer,start_date,end_date,estimated_hours,status").neq("status","cancelled").order("project_number"),
+  db.from("reservations").select("id,project_id,technician_id,reservation_date,hours,status")
+ ]);
+ if(projectRes.error)throw projectRes.error;if(reservationRes.error)throw reservationRes.error;
+ const byNumber=new Map((projectRes.data||[]).map(x=>[x.project_number,x]));
+ projects.forEach(p=>{
+  const row=byNumber.get("DEMO-P"+String(p.id).padStart(3,"0"));
+  if(!row)return;
+  p.dbId=row.id;p.name=String(row.name||p.name).replace(/^DEMO\s*[–-]\s*/,"");
+  p.customer=row.customer||p.customer;p.hours=Number(row.estimated_hours)||p.hours;
+  const start=new Date(row.start_date+"T00:00:00"),base=range().start;
+  p.offset=Math.round((monday(start)-monday(base))/604800000);
+  p.weeks=Math.max(1,Math.ceil((new Date(row.end_date+"T00:00:00")-start+86400000)/604800000));
+ });
+ const rows=reservationRes.data||[];
+ if(rows.length){
+  const techIndex=new Map(technicianDbIds.map((id,i)=>[id,i]));
+  projects.forEach(p=>{p.dayAllocations={};p.assigned=[];});
+  rows.forEach(row=>{
+   const p=projects.find(x=>x.dbId===row.project_id),tid=techIndex.get(row.technician_id);
+   if(!p||tid===undefined)return;
+   const key=String(row.reservation_date).slice(0,10);
+   (p.dayAllocations[key]||(p.dayAllocations[key]={}))[tid]=Number(row.hours)||0;
+   if(row.status!=="cancelled"&&!p.assigned.includes(tid))p.assigned.push(tid);
+  });
+  projects.forEach(p=>{p.assigned.sort((a,b)=>a-b);});
+ }
+ renderProjects();renderTech();
+}
+async function saveProjectDayAllocations(p,keys){
+ const db=window.samblikSupabase;
+ if(!db||!p?.dbId)return;
+ const {data:{user},error:userError}=await db.auth.getUser();
+ if(userError)throw userError;
+ const rows=[];
+ [...new Set(keys)].forEach(key=>{
+  Object.entries(p.dayAllocations[key]||{}).forEach(([idx,hours])=>{
+   const tid=technicianDbIds[Number(idx)];
+   if(tid)rows.push({project_id:p.dbId,technician_id:tid,reservation_date:key,hours:Number(hours)||0,status:"reserved",source:"samblik",reserved_by:user?.id||null});
+  });
+ });
+ if(!rows.length)return;
+ const {error}=await db.from("reservations").upsert(rows,{onConflict:"project_id,technician_id,reservation_date"});
+ if(error)throw error;
+}
 async function loadSupabaseTechnicians(){
  const db=window.samblikSupabase;if(!db)return;
  try{
@@ -330,7 +378,8 @@ async function loadSupabaseTechnicians(){
   data.forEach((t,i)=>{techJobTypes[i]=jobTypes.get(t.job_type_id)||"Montage";techSites[i]=[departments.get(t.department_id)||"Egå"];});
   favoriteTechs=favoriteTechs.filter(i=>i>=0&&i<techs.length);
   renderTech();renderSettings();renderProjects();renderDuty();
-  const status=document.querySelector(".foot#about");if(status)status.textContent="Samblik · Forbundet til Supabase · "+data.length+" montører indlæst.";
+  await loadSupabaseProjectsAndReservations();
+  const status=document.querySelector(".foot#about");if(status)status.textContent="Samblik · Supabase · "+data.length+" montører og "+projects.filter(p=>p.dbId).length+" projekter indlæst.";
  }catch(err){
   console.error("Kunne ikke hente montører fra Supabase:",err);
   const status=document.querySelector(".foot#about");if(status)status.textContent="Supabase-forbindelse fejlede ved indlæsning af montører: "+(err?.message||"Ukendt fejl");
@@ -529,6 +578,7 @@ function setDayAllocation(pid,key,tid,value){
  const date=new Date(key+"T00:00:00"),dailyNorm=weeklyCapacity[tid]/5,otherLoad=dailyLoad(date)[tid]-(Number(p.dayAllocations[key]?.[tid])||0);
  if(otherLoad+n>dailyNorm+0.01){alert(`${techs[tid][0]} overskrider dagsnormen på ${dailyNorm.toFixed(1)} timer denne dag.`);renderProjectDetail();return}
  p.dayAllocations[key][tid]=n;
+ saveProjectDayAllocations(p,[key]).catch(err=>{console.error("Reservation kunne ikke gemmes:",err);alert("Reservationen blev vist, men kunne ikke gemmes i Supabase: "+err.message);});
  addChange(p.name+" / "+techs[tid][0],"Daglig timefordeling ændret",fmt(date),`${n.toFixed(1)} timer på ${fmt(date)}. Kontrollér og overfør manuelt til Reeft.`);
  renderProjectDetail();renderTech();
 }
@@ -547,6 +597,7 @@ function proposeDay(pid,tid,key){
  p.dayAllocations[key]=p.dayAllocations[key]||{};
  p.dayAllocations[key][tid]=current+hours;
  addChange(p.name+" / "+techs[tid][0],"Montør reserveret til dato",fmt(date),`${hours.toFixed(1)} timer reserveret til ${fmt(date)}. Reeft er ikke ændret.`);
+ saveProjectDayAllocations(p,[key]).catch(err=>{console.error(err);alert("Reservationen kunne ikke gemmes i Supabase: "+err.message);});
  renderProjectDetail();renderProjects();renderTech();
 }
 function proposeWeek(pid,tid,selectedKey){
@@ -571,6 +622,7 @@ function proposeWeek(pid,tid,selectedKey){
   p.dayAllocations[d.key][tid]=(Number(p.dayAllocations[d.key][tid])||0)+d.hours;
  });
  const total=days.reduce((s,d)=>s+d.hours,0);
+ saveProjectDayAllocations(p,days.map(d=>d.key)).catch(err=>{console.error(err);alert("Reservationerne kunne ikke gemmes i Supabase: "+err.message);});
  addChange(p.name+" / "+techs[tid][0],"Montør reserveret til hele ugen",`Uge ${weekNo(weekStart)}`,`${total.toFixed(1)} timer fordelt på ${days.length} hverdage. Reservationen kan medføre overbemanding i forhold til estimatet. Reeft er ikke ændret.`);
  renderProjectDetail();renderProjects();renderTech();
  // Ingen succes-pop-up; reservationen vises direkte i planlægningen.
@@ -590,6 +642,7 @@ function proposeProjectPeriod(pid,tid){
  if(!days.length){alert(`${techs[tid][0]} har ikke ledig kapacitet i projektperioden.`);return}
  days.forEach(d=>{p.dayAllocations[d.key]=p.dayAllocations[d.key]||{};p.dayAllocations[d.key][tid]=(Number(p.dayAllocations[d.key][tid])||0)+d.hours;});
  const total=days.reduce((s,d)=>s+d.hours,0);
+ saveProjectDayAllocations(p,days.map(d=>d.key)).catch(err=>{console.error(err);alert("Reservationerne kunne ikke gemmes i Supabase: "+err.message);});
  addChange(p.name+" / "+techs[tid][0],"Montør reserveret til hele projektperioden",`${fmt(d.start)} – ${fmt(d.end)}`,`${total.toFixed(1)} timer fordelt på ${days.length} hverdage. Reservationen kan medføre overbemanding i forhold til estimatet. Reeft er ikke ændret.`);
  renderProjectDetail();renderProjects();renderTech();
  // Ingen succes-pop-up; reservationen vises direkte i planlægningen.
