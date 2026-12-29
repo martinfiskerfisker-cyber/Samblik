@@ -240,7 +240,7 @@ body:has(#changes:not(.hidden)) #globalFilters{display:none!important}
  const form=document.getElementById("loginForm"),screen=document.getElementById("loginScreen");
  const error=document.getElementById("loginError"),submit=form?.querySelector('button[type="submit"]');
  let client=null;
- function showApp(){document.body.classList.add("authenticated");screen?.remove();addLogout();window.samblikSupabase=client;window.loadSupabaseTechnicians?.();}
+ function showApp(){document.body.classList.add("authenticated");screen?.remove();addLogout();window.samblikSupabase=client;setTimeout(()=>window.loadSupabaseTechnicians?.(),0);}
  function addLogout(){
   if(document.getElementById("samblikLogout"))return;
   const b=document.createElement("button");b.id="samblikLogout";b.type="button";b.textContent="Log ud";
@@ -311,19 +311,26 @@ const weeklyCapacity=[37,20,37,32,37,37,30,37,37,20,37,37,30,37,37,37,37,37];
 async function loadSupabaseTechnicians(){
  const db=window.samblikSupabase;if(!db)return;
  try{
-  const {data,error}=await db.from("technicians").select("id,employee_number,first_name,last_name,weekly_norm_hours,job_types(name),departments(name)").eq("active",true).order("employee_number",{ascending:true,nullsFirst:false}).order("last_name",{ascending:true});
-  if(error)throw error;
+  const [techRes,deptRes,jobRes]=await Promise.all([
+   db.from("technicians").select("id,employee_number,first_name,last_name,weekly_norm_hours,department_id,job_type_id").eq("active",true).order("employee_number",{ascending:true,nullsFirst:false}).order("last_name",{ascending:true}),
+   db.from("departments").select("id,name").eq("active",true),
+   db.from("job_types").select("id,name").eq("active",true)
+  ]);
+  if(techRes.error)throw techRes.error;if(deptRes.error)throw deptRes.error;if(jobRes.error)throw jobRes.error;
+  const departments=new Map((deptRes.data||[]).map(x=>[x.id,x.name]));
+  const jobTypes=new Map((jobRes.data||[]).map(x=>[x.id,x.name]));
+  const data=techRes.data||[];
   if(!Array.isArray(data))throw new Error("Ugyldigt svar fra databasen.");
-  techs.splice(0,techs.length,...data.map(t=>[String(t.first_name||"")+" "+String(t.last_name||""),t.job_types?.name||"Montage"]));
+  techs.splice(0,techs.length,...data.map(t=>[String(t.first_name||"")+" "+String(t.last_name||""),jobTypes.get(t.job_type_id)||"Montage"]));
   weeklyCapacity.splice(0,weeklyCapacity.length,...data.map(t=>Number(t.weekly_norm_hours)||37));
   techJobTypes={};techSites={};
-  data.forEach((t,i)=>{techJobTypes[i]=t.job_types?.name||"Montage";techSites[i]=[t.departments?.name||"Egå"];});
+  data.forEach((t,i)=>{techJobTypes[i]=jobTypes.get(t.job_type_id)||"Montage";techSites[i]=[departments.get(t.department_id)||"Egå"];});
   favoriteTechs=favoriteTechs.filter(i=>i>=0&&i<techs.length);
   renderTech();renderSettings();renderProjects();renderDuty();
+  const status=document.querySelector(".foot#about");if(status)status.textContent="Samblik · Forbundet til Supabase · "+data.length+" montører indlæst.";
  }catch(err){
   console.error("Kunne ikke hente montører fra Supabase:",err);
-  const el=document.getElementById("techPipeline");
-  if(el)el.insertAdjacentHTML("beforebegin",'<div class="small" style="color:#b33;padding:8px 0">Montørdata kunne ikke hentes fra databasen. Viser ikke lokale ændringer som gemte data.</div>');
+  const status=document.querySelector(".foot#about");if(status)status.textContent="Supabase-forbindelse fejlede ved indlæsning af montører: "+(err?.message||"Ukendt fejl");
  }
 }
 window.loadSupabaseTechnicians=loadSupabaseTechnicians;
