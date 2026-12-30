@@ -164,7 +164,25 @@ body:has(#changes:not(.hidden)) #globalFilters{display:none!important}
 
 /* Technician count is the fourth compact KPI in the technician row */
 #techView .metrics #techCountCard{position:static!important;width:auto!important;height:auto!important;min-height:0!important;display:flex!important;flex-direction:column!important;align-items:flex-start!important;justify-content:center!important;text-align:left!important;padding:10px 12px!important}
-.pipe-click{width:100%;border:0;text-align:inherit;cursor:pointer;font:inherit}.pipe-click:hover{outline:2px solid var(--blue);background:#eaf3fb}.modal-backdrop{position:fixed;inset:0;z-index:20000;background:rgba(13,28,40,.48);display:flex;align-items:center;justify-content:center;padding:20px}.modal-backdrop.hidden{display:none!important}.modal-card{width:min(100%,560px);max-height:85vh;overflow:auto;background:#fff;border-radius:12px;box-shadow:0 18px 60px rgba(0,0,0,.24)}.modal-head{display:flex;align-items:center;justify-content:space-between;padding:17px 19px;border-bottom:1px solid var(--line)}.modal-close{width:34px;height:34px;border:0;border-radius:7px;background:#edf1f5;color:#26394d;font-size:24px;cursor:pointer}.modal-body{padding:16px 19px}.booking-item{padding:12px 0;border-bottom:1px solid var(--line)}.booking-days{font-size:11px;color:#526170;margin-top:8px}.booking-total{font-size:11px;font-weight:750;margin-top:8px;color:var(--green)}#locationFilter{width:145px;min-width:145px;height:35px;padding:0 9px;box-sizing:border-box}.site-check{display:inline-flex;align-items:center;gap:4px;margin:2px 7px 2px 0;font-size:10px}.site-check input{width:14px;height:14px;accent-color:var(--blue)}.site-select{min-width:115px;padding:7px 9px;border:1px solid #d8e0e7;border-radius:6px;background:#fff;color:#243746;font:inherit;font-size:11px}.detail-head-filter{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:8px}.detail-head-filter h3{margin:0}.project-tech-filter{height:35px;min-width:145px}@media(max-width:700px){.detail-head-filter{align-items:flex-start}.project-tech-filter{width:100%}}</style></head>
+.pipe-click{width:100%;border:0;text-align:inherit;cursor:pointer;font:inherit}.pipe-click:hover{outline:2px solid var(--blue);background:#eaf3fb}.modal-backdrop{position:fixed;inset:0;z-index:20000;background:rgba(13,28,40,.48);display:flex;align-items:center;justify-content:center;padding:20px}.modal-backdrop.hidden{display:none!important}.modal-card{width:min(100%,560px);max-height:85vh;overflow:auto;background:#fff;border-radius:12px;box-shadow:0 18px 60px rgba(0,0,0,.24)}.modal-head{display:flex;align-items:center;justify-content:space-between;padding:17px 19px;border-bottom:1px solid var(--line)}.modal-close{width:34px;height:34px;border:0;border-radius:7px;background:#edf1f5;color:#26394d;font-size:24px;cursor:pointer}.modal-body{padding:16px 19px}.booking-item{padding:12px 0;border-bottom:1px solid var(--line)}.booking-days{font-size:11px;color:#526170;margin-top:8px}.booking-total{font-size:11px;font-weight:750;margin-top:8px;color:var(--green)}#locationFilter{width:145px;min-width:145px;height:35px;padding:0 9px;box-sizing:border-box}.site-check{display:inline-flex;align-items:center;gap:4px;margin:2px 7px 2px 0;font-size:10px}.site-check input{width:14px;height:14px;accent-color:var(--blue)}.site-select{min-width:115px;padding:7px 9px;border:1px solid #d8e0e7;border-radius:6px;background:#fff;color:#243746;font:inherit;font-size:11px}.detail-head-filter{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:8px}.detail-head-filter h3{margin:0}.project-tech-filter{height:35px;min-width:145px}@media(max-width:700px){.detail-head-filter{align-items:flex-start}.project-tech-filter{width:100%}}
+/* Restore the balanced mobile navigation and hide planning filters on Reeft login */
+@media screen and (max-width:700px){
+ .sidebar{display:flex!important;flex-direction:column!important;align-items:center!important;gap:7px!important;padding:7px 10px 9px!important;overflow:visible!important}
+ .logo-wrap{align-self:center!important;width:min(100%,170px)!important;min-height:34px!important;margin:0 auto!important;padding:2px 7px!important}
+ .samblik-logo-image{max-width:150px!important;max-height:30px!important}
+ .nav{width:100%!important;min-width:0!important;display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr))!important;gap:5px!important;overflow:visible!important}
+ .nav a{box-sizing:border-box!important;width:100%!important;min-width:0!important;max-width:none!important;min-height:37px!important;display:flex!important;align-items:center!important;justify-content:center!important;text-align:center!important;padding:6px 2px!important;margin:0!important;border-radius:5px!important;font-size:10px!important;line-height:1.15!important;white-space:normal!important;color:#d4dde5!important;background:transparent!important}
+ .nav a.active{background:rgba(255,255,255,.10)!important;color:#fff!important;border-radius:5px!important;box-shadow:inset 0 -2px 0 #8db9dc!important}
+ .nav a span{width:auto!important}
+ .main{padding-top:8px!important}
+}
+@media screen and (max-width:390px){
+ .nav{gap:3px!important}
+ .nav a{font-size:9px!important;padding:5px 1px!important}
+}
+body[data-mode="reeft"] #globalFilters{display:none!important}
+
+</style></head>
 <body><section class="login-screen" id="loginScreen" aria-label="Log ind på Samblik">
 <form class="login-card" id="loginForm" autocomplete="on">
 <div class="login-brand"><div class="login-square" aria-hidden="true">S</div><div class="login-brand-name">Samblik</div></div>
@@ -730,27 +748,7 @@ function setMode(m){
  if(sectionTitle) sectionTitle.textContent=sectionTitles[m]||"Samblik";
  document.querySelectorAll(".nav a").forEach(a=>a.classList.remove("active"));
  document.querySelectorAll(".nav a[data-mode]").forEach(a=>a.classList.toggle("active",a.dataset.mode===m));
- const nav=document.querySelector(".sidebar .nav");
- if(nav){nav.style.setProperty("display","block","important");nav.style.setProperty("width","100%","important");}
- document.querySelectorAll(".sidebar .nav a").forEach(a=>{
-  a.style.setProperty("display","flex","important");
-  a.style.setProperty("box-sizing","border-box","important");
-  a.style.setProperty("width","100%","important");
-  a.style.setProperty("min-width","100%","important");
-  a.style.setProperty("max-width","100%","important");
-  a.style.setProperty("align-items","center","important");
-  a.style.setProperty("justify-content","flex-start","important");
-  a.style.setProperty("padding","9px 10px","important");
-  a.style.setProperty("margin","3px 0","important");
-  a.style.setProperty("border-radius","4px","important");
-  if(a.classList.contains("active")){
-   a.style.setProperty("background-color","#36566f","important");
-   a.style.setProperty("color","#fff","important");
-   a.style.setProperty("box-shadow","none","important");
-  }else{
-   a.style.removeProperty("background-color");
-  }
- });
+ // Navigation layout is controlled by responsive CSS; do not force a vertical/full-width layout here.
  $("navSettings").classList.toggle("active",m==="settings");
  const logLink=Array.from(document.querySelectorAll(".nav a")).find(a=>a.textContent.includes("Logbog"));
  if(logLink)logLink.classList.toggle("active",m==="changes");
